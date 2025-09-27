@@ -12,8 +12,7 @@ def validate_email_smtp(email):
         "final_status": "invalid",
         "smtp_code": None
     }
-
-    # Проверка формата email
+    
     email_regex = r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"
     if not re.match(email_regex, email):
         return result
@@ -22,7 +21,6 @@ def validate_email_smtp(email):
     domain = email.split("@")[-1]
 
     try:
-        # Получаем MX записи
         mx_records = dns.resolver.resolve(domain, "MX")
         mx_hosts = [str(r.exchange).rstrip('.') for r in mx_records]
         result["mx_records"] = mx_hosts
@@ -30,7 +28,6 @@ def validate_email_smtp(email):
         result["steps"].append({"dns_lookup": {"error": str(e)}})
         return result
 
-    # Берём первый MX сервер
     for mx in mx_hosts:
         try:
             server = smtplib.SMTP(mx, 25, timeout=10)
@@ -50,7 +47,6 @@ def validate_email_smtp(email):
             code_quit, msg_quit = server.quit()
             result["steps"].append({"quit": {"code": code_quit, "msg": msg_quit.decode() if isinstance(msg_quit, bytes) else msg_quit}})
             
-            # Проверка ответа
             if code == 250:
                 result["final_status"] = "valid"
             else:
